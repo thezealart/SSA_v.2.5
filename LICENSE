@@ -1,0 +1,19 @@
+Copyright (c) 2026 TheAnh. All rights reserved.
+Bản quyền (c) 2026 TheAnh. Bảo lưu mọi quyền.
+
+Mã nguồn trong kho lưu trữ này (HTML, CSS, JavaScript) được công khai để xem và để
+chạy trang web SSA. Ngoài việc xem mã nguồn, không ai được sao chép, chỉnh sửa, phân
+phối lại hoặc dùng cho mục đích thương mại, toàn bộ hay một phần, khi chưa có sự đồng
+ý bằng văn bản của tác giả.
+
+The source code in this repository is made publicly viewable so the SSA website can
+run. Apart from viewing it, no one may copy, modify, redistribute or use it
+commercially, in whole or in part, without the author's prior written permission.
+
+Phạm vi: giấy phép này chỉ áp dụng cho mã do tác giả viết.
+- Dữ liệu mở lớp trong data.js có nguồn từ Trường Đại học Văn Lang và không thuộc
+  phạm vi giấy phép này.
+- xlsx.full.min.js là thư viện SheetJS, theo giấy phép riêng của SheetJS (Apache-2.0).
+- Phông chữ lấy từ Google Fonts, theo giấy phép riêng của từng phông.
+
+Phần mềm được cung cấp "nguyên trạng", không có bảo đảm nào.
