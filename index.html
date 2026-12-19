@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>SSA – Xếp nhóm lớp theo TKB trường</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05080F">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cpath d=%27M5 27C5 13 10 5 16 5s11 8 11 22%27 fill=%27none%27 stroke=%27%2300D9FF%27 stroke-width=%275.5%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+<meta name="description" content="SSA – công cụ xếp nhóm lớp theo thời khóa biểu Trường Đại học Văn Lang, không trùng tiết, không trùng tuần.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="xlsx.full.min.js"></script>
+<script>window.XLSX||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>')</script>
+</head>
+<body>
+<canvas id="bg-grid" aria-hidden="true"></canvas>
+<div class="progress" id="progress" aria-hidden="true"></div>
+
+<div class="announce" id="announce">
+  <span class="pill-new"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>MỚI</span>
+  <span class="announce-t">“Học cùng ngày” giờ cho phép khác đợt, và lịch dự phòng luôn khác nhau.</span>
+  <button type="button" class="announce-x" id="announce-x" aria-label="Đóng thông báo">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+</div>
+
+<header class="topbar">
+  <a class="brand" href="#top" aria-label="SSA – về đầu trang">
+    <span class="brand-mark" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 32 32" fill="none"><defs><linearGradient id="bm" x1="4" y1="28" x2="28" y2="4"><stop stop-color="#006BFF"/><stop offset=".55" stop-color="#00D9FF"/><stop offset="1" stop-color="#43FFD2"/></linearGradient></defs><path d="M5 27C5 13 10 5 16 5s11 8 11 22" stroke="url(#bm)" stroke-width="5.5" stroke-linecap="round"/></svg>
+    </span>
+    <span class="brand-title">SSA <span class="brand-badge">Phương pháp sáng tạo · NHÓM 2</span></span>
+  </a>
+  <nav class="nav" aria-label="Điều hướng">
+    <a href="#planner">Bàn xếp lịch</a>
+    <a href="#how">Cách hoạt động</a>
+  </nav>
+  <div class="bar">
+    <button id="theme-toggle" type="button" class="icon-btn" aria-label="Đổi giao diện sáng/tối"></button>
+  </div>
+</header>
+
+<section class="hero" id="top">
+  <canvas id="hero-grid" aria-hidden="true"></canvas>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div class="hero-in">
+    <span class="eyebrow"><i></i> Dữ liệu mở lớp Trường Đại học Văn Lang</span>
+    <h1><span class="ln"><span>Xếp thời khóa biểu,</span></span> <span class="ln"><span>không trùng một tiết.</span></span></h1>
+    <p class="lead" data-type data-type-delay="700">Nhập mã lớp, SSA tự chọn nhóm lớp không trùng tiết, không trùng tuần, kèm hai lịch dự phòng khi hết chỗ.</p>
+
+    <div class="code-box">
+      <div class="code-input-wrap">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <select id="sheet" hidden aria-hidden="true"></select>
+        <input id="code" type="text" list="codes" placeholder="Mã lớp, ví dụ 71K32TKDH05" aria-label="Mã lớp" autocomplete="off" spellcheck="false">
+      </div>
+      <button id="go" type="button" class="pri">Xếp lịch
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </button>
+    </div>
+    <datalist id="codes"></datalist>
+
+    <div class="hero-actions">
+      <button id="pick" type="button" class="ghost">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        Mở file Excel khác
+      </button>
+      <input id="file" type="file" accept=".xlsx,.xls" hidden>
+      <span class="hero-note" data-type data-type-delay="1700">Gõ mã lớp rồi chọn trong gợi ý. SSA chỉ hiện học phần và nhóm lớp mà mã lớp của bạn được phép đăng ký.</span>
+    </div>
+
+    <ul class="trust" aria-label="Cam kết">
+      <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Miễn phí, không cần tài khoản</li>
+      <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Dữ liệu xử lý ngay trên trình duyệt</li>
+      <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Thường xếp xong trong chưa đầy 1 giây</li>
+    </ul>
+
+    <div class="stats" id="stats" aria-label="Dữ liệu đang có">
+      <div class="stat"><b data-k="groups">0</b><span>nhóm lớp</span></div>
+      <div class="stat"><b data-k="courses">0</b><span>học phần</span></div>
+      <div class="stat"><b data-k="codes">0</b><span>mã lớp</span></div>
+    </div>
+  </div>
+  <a class="scroll-cue" href="#planner" aria-label="Cuộn xuống bàn xếp lịch">
+    <span>Cuộn để bắt đầu</span>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+  </a>
+</section>
+
+<section class="section-head" id="planner" data-reveal>
+  <span class="kicker">Bàn xếp lịch</span>
+  <h2>Chọn học phần, đặt quy tắc,<br>xem lịch từng tuần.</h2>
+</section>
+
+<main>
+  <section class="sidebar">
+    <div class="panel tab-shell" data-reveal>
+      <div class="tabs" role="tablist" aria-label="Tùy chỉnh lịch học">
+        <button type="button" class="tab-btn" role="tab" data-tab="tab-courses" aria-selected="true">Học phần</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="tab-rules" aria-selected="false">Quy tắc xếp</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="tab-holidays" aria-selected="false">Ngày nghỉ &amp; Lễ</button>
+      </div>
+
+      <div id="tab-courses" class="tab-pane active" role="tabpanel">
+        <div class="panel-head">
+          <h3>Học phần và nhóm lớp</h3>
+        </div>
+        <div id="courses"></div>
+      </div>
+
+      <div id="tab-rules" class="tab-pane rules" role="tabpanel">
+        <div class="panel-head">
+          <h3>Quy tắc tự động xếp</h3>
+        </div>
+        <div class="row">
+          <label class="rl">Số môn tối đa mỗi ngày
+            <select id="r-lim">
+              <option value="0">Không giới hạn</option>
+              <option value="1">1 môn</option>
+              <option value="2">2 môn</option>
+              <option value="3">3 môn</option>
+            </select>
+          </label>
+          <label class="rl">Ưu tiên
+            <select id="r-mode">
+              <option value="compact">Ít ngày đến trường nhất</option>
+              <option value="spread">Dàn đều các ngày</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="rl rl-block">Ngày muốn nghỉ (chọn nhiều ngày)
+          <div class="chips" id="r-offs">
+            <button type="button" class="chip" data-d="2" aria-pressed="false">Thứ 2</button>
+            <button type="button" class="chip" data-d="3" aria-pressed="false">Thứ 3</button>
+            <button type="button" class="chip" data-d="4" aria-pressed="false">Thứ 4</button>
+            <button type="button" class="chip" data-d="5" aria-pressed="false">Thứ 5</button>
+            <button type="button" class="chip" data-d="6" aria-pressed="false">Thứ 6</button>
+            <button type="button" class="chip" data-d="7" aria-pressed="false">Thứ 7</button>
+          </div>
+        </div>
+
+        <div class="ck">
+          <span class="mu">Cho phép học:</span>
+          <label><input type="checkbox" id="r-m" checked> Sáng</label>
+          <label><input type="checkbox" id="r-a" checked> Chiều</label>
+          <label><input type="checkbox" id="r-e" checked> Tối</label>
+        </div>
+
+        <div class="rl rl-block">Quy tắc cho cặp môn (học chung hoặc không học chung)
+          <div class="row">
+            <select id="p-a"></select>
+            <select id="p-b"></select>
+          </div>
+          <div class="row row-tight">
+            <select id="p-t">
+              <optgroup label="Không học chung">
+                <option value="day">Không cùng ngày</option>
+                <option value="par">Không học song song</option>
+              </optgroup>
+              <optgroup label="Học chung">
+                <option value="sday">Học cùng ngày (khác đợt cũng được)</option>
+                <option value="ppar">Học song song (tuần giao nhau)</option>
+                <option value="same">Học cùng đợt (cùng tuần bắt đầu)</option>
+              </optgroup>
+            </select>
+            <button id="p-btn" type="button" class="solid">Thêm</button>
+          </div>
+          <div id="p-list" class="chips chips-top"></div>
+        </div>
+        <p class="note">“Học cùng ngày” chỉ so các thứ trong tuần, hai môn có thể học ở hai đợt khác nhau. Mỗi lần đổi quy tắc, SSA xếp lại; nếu không thể đáp ứng hết, SSA chọn phương án vi phạm ít nhất và báo rõ.</p>
+      </div>
+
+      <div id="tab-holidays" class="tab-pane" role="tabpanel">
+        <div class="panel-head">
+          <h3>Lịch học theo ngày thật &amp; ngày nghỉ lễ</h3>
+        </div>
+        <div class="row">
+          <label class="rl">Tuần học bắt đầu<select id="h-w"></select></label>
+          <label class="rl">Ngày bắt đầu của tuần đó<input type="date" id="h-d"></label>
+        </div>
+        <p class="note">Ngày lễ chính thức 2027 đã được tích hợp sẵn và tự để trống. Chỉ cần nhập ngày bắt đầu của tuần học đầu tiên.</p>
+        <div id="h-list" class="chips chips-top"></div>
+        <div class="row row-tight">
+          <label class="rl">Nghỉ từ ngày<input type="date" id="h-add"></label>
+          <label class="rl">Đến ngày (nếu nhiều ngày)<input type="date" id="h-add2"></label>
+        </div>
+        <div class="row row-tight">
+          <label class="rl">Tên (tùy chọn)<input type="text" id="h-name" placeholder="Ví dụ: nghỉ theo lịch trường"></label>
+          <button id="h-btn" type="button" class="solid h-add-btn">Thêm</button>
+        </div>
+        <p class="note">Thêm ngày hoặc khoảng nghỉ riêng của bạn hay của trường (nếu có). Bấm vào mục đã thêm để xóa.</p>
+      </div>
+    </div>
+
+    <div class="feed" id="feed" aria-live="polite"></div>
+  </section>
+
+  <section class="workspace" data-reveal style="--rd:120ms">
+    <div class="ws-toolbar">
+      <div class="ws-left">
+        <span id="cur-code" class="code-pill">Chưa chọn mã lớp</span>
+        <div id="plans" class="chips seg"></div>
+      </div>
+      <div class="ws-right">
+        <div class="ws-week">
+          <label class="mu" for="wk">Tuần học</label>
+          <select id="wk"></select>
+        </div>
+        <button id="auto" type="button" class="pri" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Tự động xếp
+        </button>
+        <button id="xl" type="button" class="ghost" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Excel
+        </button>
+        <button id="pdf" type="button" class="ghost" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          PDF
+        </button>
+      </div>
+    </div>
+    <div id="print-head" class="print-only print-head"></div>
+    <div class="wrap">
+      <div id="grid"></div>
+    </div>
+    <div id="print-list" class="print-only print-list"></div>
+  </section>
+</main>
+
+<section class="how" id="how">
+  <div class="how-grid">
+    <article data-reveal style="--rd:0ms">
+      <span class="num">01</span>
+      <h3>Không trùng tiết, không trùng tuần</h3>
+      <p data-type>Hai buổi chỉ bị tính là trùng khi cùng thứ, chồng tiết và có ít nhất một tuần học chung. Hai đợt học khác nhau thì không đụng nhau.</p>
+    </article>
+    <article data-reveal style="--rd:90ms">
+      <span class="num">02</span>
+      <h3>Xếp theo quy tắc của bạn</h3>
+      <p data-type>Giới hạn số môn mỗi ngày, ngày muốn nghỉ, khung giờ sáng/chiều/tối và các cặp môn học chung hay không học chung.</p>
+    </article>
+    <article data-reveal style="--rd:180ms">
+      <span class="num">03</span>
+      <h3>Luôn có lịch dự phòng</h3>
+      <p data-type>Hai lịch dự phòng luôn khác lịch chính thức và khác nhau. Bấm “Tạo lại dự phòng” để có hai phương án mới.</p>
+    </article>
+  </div>
+</section>
+
+<section class="cta" data-reveal>
+  <h2>Sẵn sàng xếp lịch<br>cho học kỳ này?</h2>
+  <p data-type>Nhập mã lớp và nhận lịch chính cùng hai lịch dự phòng trong vài giây.</p>
+  <button type="button" class="pri cta-btn" id="cta-top">Nhập mã lớp
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+  </button>
+  <span class="cta-note">Miễn phí · không cần tài khoản</span>
+</section>
+
+<footer class="foot">
+  <div class="foot-links">
+    <span>SSA · Công cụ xếp nhóm lớp dùng riêng trong trường</span>
+    <span>TheAnh2026©copyright</span>
+  </div>
+  <div class="wordmark" aria-hidden="true">SSA</div>
+</footer>
+
+<button type="button" class="to-top" id="to-top" aria-label="Lên đầu trang" tabindex="-1">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+</button>
+<div id="warn" class="ov" hidden></div>
+<div id="info" class="ov" hidden></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="hero.js"></script>
+<script src="ux.js"></script>
+<script src="grid.js"></script>
+</body>
+</html>
